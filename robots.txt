@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Sitemap: https://ekgf.org/sitemap.xml
 Sitemap: https://ekgf.org/grapharch/sitemap.xml
 Sitemap: https://ekgf.org/dprod/sitemap.xml
