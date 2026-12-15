@@ -1,8 +1,8 @@
 name: Pages
 
 # Publishes the ekgf.org apex: the GraphArch site built from EKGF/ekgf-website
-# main, plus the root files this repository owns (robots.txt and the Google
-# Search Console verification file). Project sites such as /dprod/ and
+# main, plus the root files this repository owns (robots.txt, favicon.ico and
+# the Google Search Console verification file). Project sites such as /dprod/ and
 # /grapharch/ are served by their own repositories under the same domain.
 on:
   push:
@@ -57,7 +57,10 @@ jobs:
         env:
           SITE: ${{ runner.temp }}/apex/site
         run: |
-          for file in robots.txt google93257b5dd6cf88ca.html; do
+          # robots.txt replaces the generated one: it also lists the project
+          # sites' sitemaps. The other root files must not collide.
+          cp root/robots.txt "$SITE/robots.txt" || exit 1
+          for file in favicon.ico google93257b5dd6cf88ca.html; do
             if [[ -e "$SITE/$file" ]]; then
               echo "::error::The apex build already contains $file"
               exit 1
@@ -100,7 +103,7 @@ jobs:
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
         run: |
-          for path in "" about/ quadrants/ robots.txt google93257b5dd6cf88ca.html apex-build.json; do
+          for path in "" about/ quadrants/ robots.txt sitemap.xml favicon.ico google93257b5dd6cf88ca.html apex-build.json; do
             ok=0
             for attempt in 1 2 3 4 5 6; do
               if curl -fsS -o /dev/null "${PAGE_URL}${path}"; then ok=1; break; fi
