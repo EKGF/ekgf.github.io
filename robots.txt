@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
-Sitemap: https://ekgf.github.io/grapharch/sitemap.xml
-Sitemap: https://ekgf.github.io/dprod/sitemap.xml
+Sitemap: https://ekgf.org/grapharch/sitemap.xml
+Sitemap: https://ekgf.org/dprod/sitemap.xml

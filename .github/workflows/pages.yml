@@ -1,0 +1,114 @@
+name: Pages
+
+# Publishes the ekgf.org apex: the GraphArch site built from EKGF/ekgf-website
+# main, plus the root files this repository owns (robots.txt and the Google
+# Search Console verification file). Project sites such as /dprod/ and
+# /grapharch/ are served by their own repositories under the same domain.
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  repository_dispatch:
+    types: ["ekgf-website-main"]
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out the root files
+        uses: actions/checkout@v7
+        with:
+          path: root
+          persist-credentials: false
+      - name: Check out the apex sources
+        uses: actions/checkout@v7
+        with:
+          repository: EKGF/ekgf-website
+          ref: main
+          path: website
+          persist-credentials: false
+      - name: Install the verified GraphArch release
+        id: grapharch
+        uses: EKGF/grapharch/.github/actions/grapharch@56ae65d5cd6639170f8030f86d22892db5bed200 # latest
+        with:
+          mode: install
+          uml-renderer: "false"
+      - name: Build the apex site
+        working-directory: website
+        env:
+          GRAPHARCH: ${{ steps.grapharch.outputs.binary-path }}
+        run: |
+          "$GRAPHARCH" publication build-site --strict=error --source . \
+            --definitions .grapharch/apex.ttl \
+            --project urn:ekgf:apex --target urn:ekgf:apex:site \
+            --output-root "$RUNNER_TEMP/apex" || exit 1
+      - name: Add the root files
+        env:
+          SITE: ${{ runner.temp }}/apex/site
+        run: |
+          for file in robots.txt google93257b5dd6cf88ca.html; do
+            if [[ -e "$SITE/$file" ]]; then
+              echo "::error::The apex build already contains $file"
+              exit 1
+            fi
+            cp "root/$file" "$SITE/$file" || exit 1
+          done
+      - name: Record the source revisions
+        env:
+          SITE: ${{ runner.temp }}/apex/site
+          GRAPHARCH_VERSION: ${{ steps.grapharch.outputs.version }}
+          GRAPHARCH_REVISION: ${{ steps.grapharch.outputs.revision }}
+        run: |
+          website=$(git -C website rev-parse HEAD) || exit 1
+          printf '{\n  "pages_revision": "%s",\n  "website_revision": "%s",\n  "grapharch_version": "%s",\n  "grapharch_revision": "%s"\n}\n' \
+            "$GITHUB_SHA" "$website" "$GRAPHARCH_VERSION" "$GRAPHARCH_REVISION" > "$SITE/apex-build.json" || exit 1
+          cat "$SITE/apex-build.json"
+      - name: Check the built apex
+        run: python3 -I website/scripts/test_apex_preview.py "$RUNNER_TEMP/apex/site"
+      - name: Package the Pages site
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ runner.temp }}/apex/site
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy the Pages site
+        id: deployment
+        uses: actions/deploy-pages@v5
+      - name: Verify the published root
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          for path in "" about/ quadrants/ robots.txt google93257b5dd6cf88ca.html apex-build.json; do
+            ok=0
+            for attempt in 1 2 3 4 5 6; do
+              if curl -fsS -o /dev/null "${PAGE_URL}${path}"; then ok=1; break; fi
+              sleep 10
+            done
+            if (( ok == 0 )); then
+              echo "::error::${PAGE_URL}${path} is not served"
+              exit 1
+            fi
+            echo "served: ${PAGE_URL}${path}"
+          done
