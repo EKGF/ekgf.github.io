@@ -5,3 +5,7 @@ Sitemap: https://ekgf.org/grapharch/sitemap.xml
 Sitemap: https://ekgf.org/dprod/sitemap.xml
 Sitemap: https://ekgf.org/triplify/sitemap.xml
 Sitemap: https://ekgf.org/ekg-ontologies/sitemap.xml
+Sitemap: https://ekgf.org/method/sitemap.xml
+Sitemap: https://ekgf.org/principles/sitemap.xml
+Sitemap: https://ekgf.org/maturity/sitemap.xml
+Sitemap: https://ekgf.org/catalog/sitemap.xml
