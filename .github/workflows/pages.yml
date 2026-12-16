@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - name: Install the verified GraphArch release
         id: grapharch
-        uses: EKGF/grapharch/.github/actions/grapharch@56ae65d5cd6639170f8030f86d22892db5bed200 # latest
+        uses: EKGF/grapharch/.github/actions/grapharch@latest
         with:
           mode: install
           uml-renderer: "false"
