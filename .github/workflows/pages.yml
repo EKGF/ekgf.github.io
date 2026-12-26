@@ -49,10 +49,7 @@ jobs:
         env:
           GRAPHARCH: ${{ steps.grapharch.outputs.binary-path }}
         run: |
-          "$GRAPHARCH" publication build-site --strict=error --source . \
-            --definitions .grapharch/apex.ttl \
-            --project urn:ekgf:apex --target urn:ekgf:apex:site \
-            --output-root "$RUNNER_TEMP/apex" || exit 1
+          "$GRAPHARCH" build --strict --output "$RUNNER_TEMP/apex" || exit 1
       - name: Add the root files
         env:
           SITE: ${{ runner.temp }}/apex/site
