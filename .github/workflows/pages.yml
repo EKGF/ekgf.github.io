@@ -48,6 +48,7 @@ jobs:
         working-directory: website
         env:
           GRAPHARCH: ${{ steps.grapharch.outputs.binary-path }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           "$GRAPHARCH" build --strict --output "$RUNNER_TEMP/apex" || exit 1
       - name: Add the root files
